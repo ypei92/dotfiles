@@ -62,3 +62,6 @@ if [ -x "$HOME/.local/bin/micromamba" ]; then
     micromamba activate py314
   fi
 fi
+
+# Machine-local overrides (untracked by yadm)
+[ -r "$HOME/.bashrc.local" ] && [ -f "$HOME/.bashrc.local" ] && source "$HOME/.bashrc.local"
