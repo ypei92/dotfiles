@@ -20,4 +20,5 @@
 *.swp
 
 *.env
+
 .agents/tmp/
