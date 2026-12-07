@@ -20,8 +20,8 @@ All new Python projects should follow this structure to ensure consistency, test
 
 ## Tooling & Quality Standards
 
-- **Environment Discovery**: At the start of a new conversation or session, check `.vscode/settings.json` for `python.defaultInterpreterPath` to identify and use the project's active conda environment.
-- **Package Management**: Use **uv** (within a conda environment) for dependency management and project environments. Always use the conda environment defined in `.vscode/settings.json` if it exists.
+- **Environment Discovery**: At the start of a new conversation or session, check `.vscode/settings.json` for `python.defaultInterpreterPath` to identify and use the project's active Micromamba environment (stored under `~/.local/share/mamba/envs/`, defaulting to `py314`).
+- **Package Management**: Use **Micromamba** (`micromamba` / `mm`) for Python interpreter versions and non-Python binary dependencies, and **uv** (within the active Micromamba environment) for Python dependency management (`UV_PROJECT_ENVIRONMENT="$CONDA_PREFIX" uv sync --inexact` or `uv pip`). Always use the environment defined in `.vscode/settings.json` if it exists.
 - **Dependency Organization**: Separate dependencies logically in `pyproject.toml`. Application requirements go in `[project.dependencies]`, while development tools (pytest, ruff, mypy, pre-commit) must be placed in a separate dependency group (e.g., `[dependency-groups.dev]`).
 - **Data Validation**: Use **Pydantic** for runtime data validation and settings management.
 - **Type Checking**: Use **Mypy** for static type analysis. Configuration should be in `[tool.mypy]` in `pyproject.toml`.

@@ -7,18 +7,9 @@ alias wget="wget -c"
 alias qfind="find . -name"
 
 # Shortcuts
-case "$DISTRO" in  # depend on ~/.bash-git-prompt/get_distro.sh
-  ubuntu)
-    alias dp="cd ~/Projects"
-    alias ds="cd ~/Scripts"
-    alias dl="cd ~/Libraries"
-    ;;
-  *)
-    alias dp="cd ~/projects"
-    alias ds="cd ~/scripts"
-    alias dl="cd ~/libraries"
-    ;;
-esac
+alias dp="cd ~/projects"
+alias ds="cd ~/scripts"
+alias dl="cd ~/libraries"
 
 # LS aliases conditioned on whether lsd is installed
 if command -v "lsd" &> /dev/null; then

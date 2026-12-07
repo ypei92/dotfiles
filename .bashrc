@@ -1,3 +1,9 @@
+# Personal CLI binaries (~/.local/bin)
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
 # If not running interactively, don't do anything
 case $- in
     *i*) ;;
@@ -39,5 +45,20 @@ if ! shopt -oq posix; then
     . /usr/share/bash-completion/bash_completion
   elif [ -f /etc/bash_completion ]; then
     . /etc/bash_completion
+  fi
+fi
+
+# Micromamba (if installed)
+if [ -x "$HOME/.local/bin/micromamba" ]; then
+  export MAMBA_EXE="$HOME/.local/bin/micromamba"
+  export MAMBA_ROOT_PREFIX="$HOME/.local/share/mamba"
+  if __mamba_setup="$("$MAMBA_EXE" shell hook --shell bash --root-prefix "$MAMBA_ROOT_PREFIX" 2>/dev/null)"; then
+    eval "$__mamba_setup"
+  else
+    alias micromamba="$MAMBA_EXE"
+  fi
+  unset __mamba_setup
+  if [ -d "$MAMBA_ROOT_PREFIX/envs/py314" ]; then
+    micromamba activate py314
   fi
 fi

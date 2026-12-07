@@ -6,7 +6,7 @@ NERDFONT="FiraCode"
 NERDFONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/$NERDFONT.zip"
 FONT_DIR_LINUX="$HOME/.local/share/fonts"
 MAMBA_BIN_DIR="$HOME/.local/bin"
-MAMBA_ROOT_PREFIX="$HOME/libraries/micromamba"
+MAMBA_ROOT_PREFIX="$HOME/.local/share/mamba"
 MAMBA_BASE_ENV="py314"
 MAMBA_PYTHON_VERSION="3.14"
 
@@ -19,7 +19,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt install -y \
 
 # Prepare folders
 cd "$HOME"
-mkdir -p projects packages libraries scripts "$FONT_DIR_LINUX"
+mkdir -p projects libraries scripts "$FONT_DIR_LINUX"
 
 # Install Nerd Font
 source "$HOME/.bash-git-prompt/get_distro.sh"
@@ -44,16 +44,11 @@ tmux new-session -d -s __tpm_install
 "$HOME/.tmux/plugins/tpm/bin/install_plugins"
 tmux kill-session -t __tpm_install
 
-# Setup Micromamba for Python Dev
+# Setup Micromamba for Python Dev (.bashrc and .condarc are tracked by yadm)
 echo "Setup micromamba ..."
 mkdir -p "$MAMBA_BIN_DIR" "$MAMBA_ROOT_PREFIX"
 BIN_FOLDER="$MAMBA_BIN_DIR" \
-PREFIX_LOCATION="$MAMBA_ROOT_PREFIX" \
-INIT_YES="yes" \
-CONDA_FORGE_YES="yes" \
+INIT_YES="no" \
 bash <(curl -fsSL https://micro.mamba.pm/install.sh) < /dev/null
 MAMBA_ROOT_PREFIX="$MAMBA_ROOT_PREFIX" "$MAMBA_BIN_DIR/micromamba" create -y \
   -n "$MAMBA_BASE_ENV" -c conda-forge "python=$MAMBA_PYTHON_VERSION" uv
-if ! grep -qxF "micromamba activate $MAMBA_BASE_ENV" "$HOME/.bashrc"; then
-  echo "micromamba activate $MAMBA_BASE_ENV" >> "$HOME/.bashrc"
-fi
