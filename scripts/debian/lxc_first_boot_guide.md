@@ -17,8 +17,9 @@ regenerate unique SSH host keys:
 ```bash
 python3 ~/scripts/pve/set_lxc_static_ip.py <CTID>
 pct start <CTID>
-pct exec <CTID> -- bash -c \
-  "dpkg-reconfigure -f noninteractive openssh-server && systemctl restart ssh"
+pct exec <CTID> -- bash -c "ssh-keygen -A && \
+  (systemctl reset-failed ssh.service ssh.socket || true) && \
+  systemctl restart ssh"
 ```
 
 ## 2. From Client Machine (WSL or `debian-agent`)

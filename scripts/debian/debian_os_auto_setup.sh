@@ -49,6 +49,7 @@ echo "Setup micromamba ..."
 mkdir -p "$MAMBA_BIN_DIR" "$MAMBA_ROOT_PREFIX"
 BIN_FOLDER="$MAMBA_BIN_DIR" \
 INIT_YES="no" \
+CONDA_FORGE_YES="no" \
 bash <(curl -fsSL https://micro.mamba.pm/install.sh) < /dev/null
 MAMBA_ROOT_PREFIX="$MAMBA_ROOT_PREFIX" "$MAMBA_BIN_DIR/micromamba" create -y \
   -n "$MAMBA_BASE_ENV" -c conda-forge "python=$MAMBA_PYTHON_VERSION" uv
