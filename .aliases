@@ -56,3 +56,9 @@ alias timer='echo "Timer started. Stop with Ctrl-D." && date && time cat && date
 
 # Recursively delete `.DS_Store` files
 alias cleanupds="find . -type f -name '*.DS_Store' -ls -delete"
+
+# Micromamba
+alias mm="micromamba"
+if [ -n "${BASH_VERSION:+x}" ]; then
+  complete -o default -F _umamba_bash_completions mm
+fi

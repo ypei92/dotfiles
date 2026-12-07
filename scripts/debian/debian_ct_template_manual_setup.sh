@@ -1,23 +1,29 @@
 #!/bin/bash
+set -e
 
 ##########################################
-# Setup Debian/Ubuntu CT tempate as root #
+# Setup Debian CT template as root       #
 ##########################################
-# update
-apt update && apt dist-upgrade
-apt install sudo
+export DEBIAN_FRONTEND=noninteractive
 
-# setup locale
-locale-gen "en_US.UTF-8"
-dpkg-reconfigure locales
+apt update && apt full-upgrade -y
+apt install -y sudo adduser locales openssh-server curl ca-certificates dbus
 
-# clean up apt
-apt clean && apt autoremove
+# Non-interactive UTF-8 locale setup
+sed -i 's/^# *\(en_US\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+update-locale LANG=en_US.UTF-8
 
-# clean up ssh and temp
-rm /etc/ssh/ssh_host_*
-rm -rf /tmp/*
-
-# create ypei and add to the sudo group
-adduser ypei
+# Create user ypei and add to sudo group
+if ! id -u ypei >/dev/null 2>&1; then
+  adduser ypei
+fi
 usermod -aG sudo ypei
+
+# Clean up apt, ssh host keys, machine-id, and temp before converting to template
+apt autoremove --purge -y && apt clean
+rm -f /etc/ssh/ssh_host_*
+truncate -s 0 /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ln -sf /etc/machine-id /var/lib/dbus/machine-id
+rm -rf /tmp/* /var/tmp/*

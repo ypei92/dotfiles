@@ -1,68 +1,59 @@
 #!/bin/bash
+set -euo pipefail
 
 # Variables
-YADM_URL="https://github.com/ypei92/dotfiles.git"
 NERDFONT="FiraCode"
-NERDFONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/$NERDFONT.zip"
-FONT_DIR_LINUX="$HOME/.local/share/fonts/"
-ARCH="x86_64"
-CONDA_URL="https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-${ARCH}.sh"
-CONDA_DIR="$HOME/libraries/miniconda3/"
-CONDA_BASE_ENV="py312"
+NERDFONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/$NERDFONT.zip"
+FONT_DIR_LINUX="$HOME/.local/share/fonts"
+MAMBA_BIN_DIR="$HOME/.local/bin"
+MAMBA_ROOT_PREFIX="$HOME/libraries/micromamba"
+MAMBA_BASE_ENV="py314"
+MAMBA_PYTHON_VERSION="3.14"
 
-# Install system level dependencies
+# Install system-level dependencies
 sudo apt update
-sudo apt dist-upgrade
-sudo apt install -y vim-nox git tmux lsd unzip fontconfig yadm python3 python3-dev pciutils cmake build-essential
+sudo DEBIAN_FRONTEND=noninteractive apt full-upgrade -y
+sudo DEBIAN_FRONTEND=noninteractive apt install -y \
+  vim-nox git tmux lsd unzip fontconfig yadm \
+  python3 python3-dev pciutils cmake build-essential curl bzip2 wget
 
-# Prepare folder
-cd $HOME
-mkdir -p projects packages libraries scripts
+# Prepare folders
+cd "$HOME"
+mkdir -p projects packages libraries scripts "$FONT_DIR_LINUX"
 
-# Setup dotfiles with or without yadm
-if command -v "yadm" &> /dev/null; then
-  echo "Dotfiles already manuully setup by yadm !"
-else
-  echo "Setup dotfiles via manual commands ..."
-  mv .bashrc .bashrc_origin  # just in case
-  git clone $YADM_URL $HOME/scripts
-  cd $HOME/scripts
-  mv .aliases .bashrc .dir_colors .gitconfig .inputrc .tmux.conf .vimrc $HOME/
-  mv .bash-git-prompt .tmux .vim $HOME/
-  if [ -d $HOME/.config ]; then
-    mv .config/* $HOME/.config/
-  else
-    mv .config $HOME/
-  fi
-  rm -rf scripts/dotfiles
-fi
-
-# Install Nerdfont (depend on distro)
-source $HOME/.bash-git-prompt/get_distro.sh
-echo "Installing nerd-font FiraCode on $DISTRO ..."
-wget -P $FONT_DIR_LINUX $NERDFONT_URL
-unzip $FONT_DIR_LINUX/$NERDFONT.zip -d $FONT_DIR_LINUX
-rm $FONT_DIR_LINUX/$NERDFONT.zip
+# Install Nerd Font
+source "$HOME/.bash-git-prompt/get_distro.sh"
+echo "Installing nerd-font $NERDFONT on $DISTRO ..."
+wget -qO "$FONT_DIR_LINUX/$NERDFONT.zip" "$NERDFONT_URL"
+unzip -oq "$FONT_DIR_LINUX/$NERDFONT.zip" -d "$FONT_DIR_LINUX"
+rm -f "$FONT_DIR_LINUX/$NERDFONT.zip"
 fc-cache -fv
 
-# Setup vim and tmux
-git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim
-vim -c PluginInstall -c q -c q
-vim -c "source .vimrc" -c q
-python3 ~/.vim/bundle/YouCompleteMe/install.py --clangd-completer --verbose  # install in conda won't work
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-tmux new -d -s tmp "tmux source ~/.tmux.conf && ~/.tmux/plugins/tpm/scripts/install_plugins.sh"
+# Setup Vim
+if [ ! -d "$HOME/.vim/bundle/Vundle.vim" ]; then
+  git clone https://github.com/VundleVim/Vundle.vim.git "$HOME/.vim/bundle/Vundle.vim"
+fi
+vim --not-a-term +PluginInstall +qall </dev/null
+python3 "$HOME/.vim/bundle/YouCompleteMe/install.py" --clangd-completer --verbose
 
-# Setup Conda for Python Dev
-echo "Setup miniconda3 ..."
-mkdir -p $HOME/libraries/miniconda3
-wget $CONDA_URL -O $CONDA_DIR/miniconda3.sh
-bash $CONDA_DIR/miniconda3.sh -b -u -p $CONDA_DIR
-rm -rf $HOME/libraries/miniconda3/miniconda3.sh
-$CONDA_DIR/bin/conda init bash
-source $HOME/.bashrc
-conda update conda
-conda create -n $CONDA_BASE_ENV python=3.12
-conda activate $CONDA_BASE_ENV
-conda install -c conda-forge conda-bash-completion  # alternative: set defaults in .condarc
-echo "conda activate $CONDA_BASE_ENV" >> ~/.bashrc
+# Setup Tmux (synchronous headless TPM plugin install)
+if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
+  git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+fi
+tmux new-session -d -s __tpm_install
+"$HOME/.tmux/plugins/tpm/bin/install_plugins"
+tmux kill-session -t __tpm_install
+
+# Setup Micromamba for Python Dev
+echo "Setup micromamba ..."
+mkdir -p "$MAMBA_BIN_DIR" "$MAMBA_ROOT_PREFIX"
+BIN_FOLDER="$MAMBA_BIN_DIR" \
+PREFIX_LOCATION="$MAMBA_ROOT_PREFIX" \
+INIT_YES="yes" \
+CONDA_FORGE_YES="yes" \
+bash <(curl -fsSL https://micro.mamba.pm/install.sh) < /dev/null
+MAMBA_ROOT_PREFIX="$MAMBA_ROOT_PREFIX" "$MAMBA_BIN_DIR/micromamba" create -y \
+  -n "$MAMBA_BASE_ENV" -c conda-forge "python=$MAMBA_PYTHON_VERSION" uv
+if ! grep -qxF "micromamba activate $MAMBA_BASE_ENV" "$HOME/.bashrc"; then
+  echo "micromamba activate $MAMBA_BASE_ENV" >> "$HOME/.bashrc"
+fi
